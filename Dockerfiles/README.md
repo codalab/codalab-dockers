@@ -67,17 +67,17 @@ DockerHub image: `codalab/codalab-legacy:gpu310`
 # GPU images for LLM backends
 
 `Dockerfile-gpu310` (CUDA 12.4, Python 3.10, torch 2.3.1) is enough for
-**Transformers** submissions. Three other backends benefit from — or
-require — a custom image that pre-bakes their runtime, because the
+**Transformers** submissions. Three other backends benefit from or
+require a custom image that pre-bakes their runtime, because the
 submission container runs on the worker **without setuid/setgid
 capabilities** and with `/var/lib/apt` read-only (and the base is Ubuntu
 20.04, whose apt repos are EOL). Everything a submission needs must come
 from `pip` or already be baked into the image:
 
-* **Ollama** can't run its `install.sh` (needs apt-installed `zstd`) — the
+* **Ollama** can't run its `install.sh` (needs apt-installed `zstd`) the
   server binary has to be baked in, or downloaded raw on every run.
 * **llama.cpp** can't compile its CUDA extension on the worker (no `nvcc`,
-  no toolchain) — the CUDA wheel has to be baked in, or it falls back to
+  no toolchain) the CUDA wheel has to be baked in, or it falls back to
   CPU-only.
 * **vLLM** *can* `pip install` at run time, but re-downloading its
   multi-GB torch build on every submission wastes most of the time budget.
