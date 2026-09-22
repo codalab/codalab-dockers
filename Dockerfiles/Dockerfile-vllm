@@ -1,0 +1,10 @@
+FROM codalab/codalab-legacy:gpu310
+
+ARG VLLM_VERSION=0.6.3
+
+RUN python3 -m pip install --no-cache-dir --root-user-action=ignore \
+      "vllm==${VLLM_VERSION}" \
+      huggingface_hub==0.26.2
+
+RUN python3 -c "from importlib.metadata import version; \
+print('vllm', version('vllm'), '| torch', version('torch'))"

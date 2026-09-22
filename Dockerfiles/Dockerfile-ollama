@@ -1,0 +1,25 @@
+FROM ubuntu:24.04 AS ollama-fetch
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends curl zstd ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+
+ARG OLLAMA_VERSION=v0.32.0
+
+RUN mkdir -p /opt/ollama && \
+    curl -fsSL "https://github.com/ollama/ollama/releases/download/${OLLAMA_VERSION}/ollama-linux-amd64.tar.zst" \
+      | zstd -d | tar -x -C /opt/ollama && \
+    test -x /opt/ollama/bin/ollama
+
+FROM codalab/codalab-legacy:gpu310
+
+COPY --from=ollama-fetch /opt/ollama/bin/ollama /usr/local/bin/ollama
+COPY --from=ollama-fetch /opt/ollama/lib/ollama /usr/local/lib/ollama
+
+RUN python3 -m pip install --no-cache-dir --root-user-action=ignore \
+      ollama==0.6.2 zstandard==0.25.0
+
+ENV OLLAMA_HOST=127.0.0.1:11434 \
+    OLLAMA_MODELS=/tmp/ollama_home/models
+
+RUN ollama --version

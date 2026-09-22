@@ -1,0 +1,30 @@
+FROM nvidia/cuda:12.4.1-devel-ubuntu20.04 AS build
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      software-properties-common ca-certificates git build-essential cmake && \
+    add-apt-repository -y ppa:deadsnakes/ppa && apt-get update && \
+    apt-get install -y --no-install-recommends \
+      python3.10 python3.10-dev python3.10-venv && \
+    python3.10 -m ensurepip --upgrade && \
+    rm -rf /var/lib/apt/lists/*
+
+ARG LLAMA_CPP_PYTHON_VERSION=0.3.2
+ARG CUDA_ARCHITECTURES="75;80;86;89"
+
+RUN CMAKE_ARGS="-DGGML_CUDA=on -DCMAKE_CUDA_ARCHITECTURES=${CUDA_ARCHITECTURES}" \
+    FORCE_CMAKE=1 \
+    python3.10 -m pip wheel --no-cache-dir --no-binary llama-cpp-python \
+      "llama-cpp-python==${LLAMA_CPP_PYTHON_VERSION}" -w /wheels
+
+FROM codalab/codalab-legacy:gpu310
+
+COPY --from=build /wheels /wheels
+
+RUN python3 -m pip install --no-cache-dir --root-user-action=ignore \
+      /wheels/llama_cpp_python-*.whl \
+      huggingface_hub==0.26.2 && \
+    rm -rf /wheels
+
+RUN python3 -c "import llama_cpp; print('llama_cpp', llama_cpp.__version__)"
